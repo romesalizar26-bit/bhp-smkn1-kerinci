@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengelolaan BHP BOSP - SMKN 1 Kerinci 2026</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        navy: { DEFAULT: '#1B365D', light: '#2A4E82', dark: '#10223C' },
+                        slatebrand: { DEFAULT: '#335C67', light: '#487A88', dark: '#234149' },
+                        accent: { DEFAULT: '#10B981', hover: '#059669' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F4F7F9; color: #1E293B; }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Smooth collapsible sidebar on desktop */
+        #sidebar { transition: transform 0.3s ease-in-out, margin-left 0.3s ease-in-out; }
+        @media (min-width: 1024px) {
+            body.sidebar-collapsed #sidebar { margin-left: -18rem; }
+        }
+        /* Print styles */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            .bpu-card { break-inside: avoid; page-break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; margin-bottom: 20px !important; }
+        }
+        .print-only { display: none; }
+        /* Toast animation */
+        @keyframes slideIn { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .toast-enter { animation: slideIn 0.3s ease-out forwards; }
+        /* Login shake animation */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake { animation: shake 0.35s ease-in-out; }
+    </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+    <!-- ================= FULL-SCREEN LOGIN VIEW ================= -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-navy-dark via-navy to-slatebrand flex items-center justify-center p-4 no-print">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+            <!-- Header -->
+            <div class="bg-navy px-6 py-7 text-center text-white relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/5"></div>
+                <div class="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-accent/15"></div>
+                <div class="relative z-10 flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-2xl bg-accent flex items-center justify-center shadow-lg mb-3">
+                        <i class="fa-solid fa-school text-white text-2xl"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-wide">SIM-BHP BOSP REGULER</h1>
+                    <p class="text-xs text-blue-200 mt-1">SMKN 1 Kerinci • TA 2026 (NPSN: 10505461)</p>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <form id="loginForm" class="p-6 sm:p-7 space-y-4">
+                <div class="text-center mb-2">
+                    <h2 class="text-base font-bold text-slate-800">Masuk ke Aplikasi</h2>
+                    <p class="text-xs text-slate-500">Silakan masukkan username dan password Anda</p>
+                </div>
+
+                <div id="loginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+                    <span id="loginErrorText">Username atau password salah!</span>
+                </div>
+
+                <div>
+                    <label for="loginUsername" class="block text-xs font-semibold text-slate-600 mb-1.5">Username</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="loginUsername" required autocomplete="username" placeholder="Masukkan username"
+                            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan password"
+                            class="w-full pl-10 pr-11 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none transition">
+                        <button type="button" id="toggleLoginPassword" aria-label="Tampilkan password"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy p-1 transition">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-navy hover:bg-navy-light text-white font-semibold text-sm py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 mt-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Masuk ke Aplikasi</span>
+                </button>
+
+                <div class="pt-3 border-t border-slate-100 text-center">
+                    <p class="text-[11px] text-slate-400">
+                        Default login: <span class="font-semibold text-slate-600">admin</span> / <span class="font-semibold text-slate-600">admin123</span>
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Mobile Header -->
+    <header class="lg:hidden bg-navy text-white px-4 py-3 flex items-center justify-between shadow-md no-print sticky top-0 z-40">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
+                <i class="fa-solid fa-boxes-stacked text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm leading-tight">BHP BOSP 2026</h1>
+                <p class="text-xs text-blue-200">SMKN 1 Kerinci</p>
+            </div>
+        </div>
+        <button id="mobileMenuBtn" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition">
+            <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+    </header>
+
+    <div class="flex flex-1 min-h-0 overflow-hidden">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-50 w-72 shrink-0 bg-navy text-white flex flex-col shadow-xl transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <!-- Brand -->
+            <div class="p-5 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-school text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base tracking-wide">SIM-BHP BOSP</h1>
+                        <p id="sidebarYearText" class="text-xs text-blue-200">SMKN 1 Kerinci • TA 2026</p>
+                    </div>
+                </div>
+                <button id="closeSidebarBtn" class="lg:hidden text-white/70 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Menu Links -->
+            <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-300/80 mb-2">Menu Utama</p>
+                <div class="px-2 pb-2">
+                    <label for="yearSelect" class="block text-[10px] font-semibold uppercase tracking-wider text-blue-300/90 mb-1">Pilih Tahun Anggaran</label>
+                    <select id="yearSelect" onchange="switchYear(this.value)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-navy-dark/80 text-white border border-white/20 focus:ring-2 focus:ring-accent outline-none cursor-pointer">
+                        <option value="2026">Tahun Anggaran 2026</option>
+                        <option value="2027">Tahun Anggaran 2027</option>
+                        <option value="2028">Tahun Anggaran 2028</option>
+                        <option value="2029">Tahun Anggaran 2029</option>
+                    </select>
+                </div>
+                <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-white/15 text-white shadow-sm">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>Dashboard & Input</span>
+                </button>
+                <button onclick="navigate('master')" data-nav="master" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-blue-100 hover:bg-white/10 hover:text-white">
+                    <i class="fa-solid fa-table-list w-5 text-center"></i>
+                    <span>Data Semua BHP</span>
+                </button>
+                <button onclick="navigate('rekap')" data-nav="rekap" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-blue-100 hover:bg-white/10 hover:text-white">
+                    <i class="fa-solid fa-receipt w-5 text-center"></i>
+                    <span>Rekap Per No. Bukti</span>
+                </button>
+                <button onclick="navigate('rincian')" data-nav="rincian" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-blue-100 hover:bg-white/10 hover:text-white">
+                    <i class="fa-solid fa-layer-group w-5 text-center"></i>
+                    <span>Rincian Per No. Bukti</span>
+                </button>
+
+                <div class="pt-4 mt-4 border-t border-white/10">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-300/80 mb-2">Manajemen Data</p>
+                    <button onclick="loadSampleData()" class="w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 border border-emerald-400/30 transition mb-2">
+                        <i class="fa-solid fa-database w-5 text-center"></i>
+                        <span>Muat Data Contoh</span>
+                    </button>
+                    <button onclick="confirmClearAll()" class="w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-xs font-medium text-rose-200 hover:bg-rose-500/20 border border-rose-400/30 transition mb-2">
+                        <i class="fa-solid fa-trash-can w-5 text-center"></i>
+                        <span>Kosongkan Semua Data</span>
+                    </button>
+
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-300/80 mb-2 mt-5">Keamanan Akun</p>
+                    <button onclick="openProfileModal()" class="w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-xs font-medium text-blue-100 hover:bg-white/15 border border-blue-300/30 transition mb-2">
+                        <i class="fa-solid fa-building-user w-5 text-center"></i>
+                        <span>Edit Profil Sekolah & Pejabat</span>
+                    </button>
+                    <button onclick="openPasswordModal()" class="w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-xs font-medium text-amber-200 hover:bg-amber-500/20 border border-amber-400/30 transition mb-2">
+                        <i class="fa-solid fa-key w-5 text-center"></i>
+                        <span>Ganti Password</span>
+                    </button>
+                    <button onclick="logout()" class="w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-xs font-medium text-white bg-white/10 hover:bg-rose-600 border border-white/15 transition">
+                        <i class="fa-solid fa-right-from-bracket w-5 text-center"></i>
+                        <span>Keluar / Logout</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Footer Info -->
+            <div class="p-4 border-t border-white/10 bg-navy-dark/50 text-xs text-blue-200/80">
+                <p class="font-semibold text-white">NPSN: 10505461</p>
+                <p class="truncate">Dana BOSP Reguler</p>
+            </div>
+        </aside>
+
+        <!-- Overlay for mobile sidebar -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden no-print"></div>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <!-- Flex Wrapper: Toggle Button + Page Content -->
+            <div class="flex items-start gap-4">
+                <!-- Desktop Sidebar Toggle Button (di samping isi menu) -->
+                <div class="hidden lg:flex flex-col shrink-0 no-print sticky top-0 z-30">
+                    <button type="button" onclick="toggleSidebar()" title="Buka / Tutup Menu"
+                        class="inline-flex flex-col items-center justify-center gap-1.5 w-11 py-3.5 rounded-xl bg-white border border-slate-200 text-navy hover:bg-navy hover:text-white shadow-sm transition">
+                        <i class="fa-solid fa-bars text-base"></i>
+                        <span id="desktopSidebarToggleText" class="text-[9px] font-bold uppercase tracking-wider leading-none" style="writing-mode: vertical-rl; transform: rotate(180deg);">Tutup</span>
+                    </button>
+                </div>
+
+                <!-- Content Wrapper -->
+                <div class="flex-1 min-w-0">
+
+            <!-- ================= PAGE: DASHBOARD ================= -->
+            <section id="page-dashboard" class="page-section space-y-6">
+                <!-- Header Banner & School Identity -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+                        <div>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+                                <i class="fa-solid fa-circle-check mr-1.5 text-[10px]"></i> Dana BOSP Reguler
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-bold text-navy">SMKN 1 KERINCI</h2>
+                            <p class="text-sm text-slate-500">RSU. PTP Nusantara VI Kayu Aro, Kec. Kayu Aro Barat, Kab. Kerinci, Prov. Jambi</p>
+                        </div>
+                        <div class="text-left md:text-right text-xs text-slate-500 bg-slate-50 px-4 py-3 rounded-xl border border-slate-100">
+                            <p><span class="font-semibold text-slate-700">NPSN:</span> 10505461</p>
+                            <p><span class="font-semibold text-slate-700">Tahun Anggaran:</span> <span id="dashboardYearText">2026</span></p>
+                            <p><span class="font-semibold text-slate-700">Kepala Sekolah:</span> ALMI Z, S.Pt., MM</p>
+                            <p><span class="font-semibold text-slate-700">Bendahara:</span> ARMAN PELANI, S.Pd., MM</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="bg-gradient-to-br from-navy to-navy-light text-white rounded-xl p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-blue-100">Total Realisasi BHP</span>
+                                <i class="fa-solid fa-wallet text-blue-200 text-lg"></i>
+                            </div>
+                            <p id="kpiTotalRealisasi" class="text-xl sm:text-2xl font-bold mt-2">Rp 0</p>
+                            <p id="kpiYearRangeText" class="text-[11px] text-blue-200 mt-1">Januari – Desember 2026</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-slatebrand to-slatebrand-light text-white rounded-xl p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-teal-100">Total Item Barang</span>
+                                <i class="fa-solid fa-boxes-packing text-teal-200 text-lg"></i>
+                            </div>
+                            <p id="kpiTotalItem" class="text-xl sm:text-2xl font-bold mt-2">0</p>
+                            <p class="text-[11px] text-teal-100 mt-1">Baris transaksi tersimpan</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500">Total No. Bukti (BPU)</span>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-file-invoice"></i></div>
+                            </div>
+                            <p id="kpiTotalBPU" class="text-xl sm:text-2xl font-bold text-slate-800 mt-2">0</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Nomor bukti unik</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-medium text-slate-500">Bulan Aktif</span>
+                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-navy flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></div>
+                            </div>
+                            <p id="kpiBulanAktif" class="text-xl sm:text-2xl font-bold text-slate-800 mt-2">0 Bulan</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Dengan realisasi belanja</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid: Input Form + Chart -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    <!-- Form Input Barang & Kelengkapan -->
+                    <div class="xl:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-navy px-5 py-3.5 text-white flex items-center justify-between">
+                            <h3 class="font-semibold text-sm sm:text-base flex items-center">
+                                <i class="fa-solid fa-plus-circle mr-2 text-accent"></i> Form Input Barang & Kelengkapan Baru
+                            </h3>
+                            <span id="formModeBadge" class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">Mode Tambah</span>
+                        </div>
+                        <form id="bhpForm" class="p-5 space-y-4">
+                            <input type="hidden" id="editId">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan <span class="text-rose-500">*</span></label>
+                                    <select id="inputBulan" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none bg-white">
+                                        <option value="Januari">Januari</option>
+                                        <option value="Februari">Februari</option>
+                                        <option value="Maret">Maret</option>
+                                        <option value="April">April</option>
+                                        <option value="Mei">Mei</option>
+                                        <option value="Juni">Juni</option>
+                                        <option value="Juli">Juli</option>
+                                        <option value="Agustus" selected>Agustus</option>
+                                        <option value="September">September</option>
+                                        <option value="Oktober">Oktober</option>
+                                        <option value="November">November</option>
+                                        <option value="Desember">Desember</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal <span class="text-rose-500">*</span></label>
+                                    <input type="date" id="inputTanggal" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Kegiatan</label>
+                                    <input type="text" id="inputKodeKegiatan" placeholder="Contoh: 06.05.07." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Rekening</label>
+                                    <input type="text" id="inputKodeRekening" placeholder="Contoh: 5.1.02.01.01.0002" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">No. Bukti / BPU <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="inputNoBukti" list="bpuSuggestions" required placeholder="Contoh: BPU94" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none uppercase">
+                                    <datalist id="bpuSuggestions"></datalist>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">ID Barang</label>
+                                    <input type="text" id="inputIdBarang" placeholder="Contoh: 2024.00.00.15" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Barang / Jasa <span class="text-rose-500">*</span></label>
+                                <input type="text" id="inputUraian" required placeholder="Nama barang habis pakai atau jasa..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="inputJumlah" min="1" step="any" required placeholder="0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan (Rp) <span class="text-rose-500">*</span></label>
+                                    <input type="number" id="inputHarga" min="0" step="any" required placeholder="0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Realisasi (Otomatis)</label>
+                                    <input type="text" id="inputRealisasiPreview" readonly value="Rp 0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 font-semibold text-navy outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko / Penyedia</label>
+                                    <input type="text" id="inputToko" placeholder="(Opsional / boleh dikosongkan)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kelengkapan / Keterangan</label>
+                                    <input type="text" id="inputKeterangan" placeholder="Contoh: Nota asli, kwitansi, dll." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                                </div>
+                            </div>
+
+                            <div class="pt-2 flex flex-wrap items-center gap-3">
+                                <button type="submit" id="submitBtn" class="flex-1 sm:flex-none bg-accent hover:bg-accent-hover text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center">
+                                    <i class="fa-solid fa-floppy-disk mr-2"></i> SIMPAN DATA BHP
+                                </button>
+                                <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-sm px-4 py-2.5 rounded-xl transition">
+                                    Batal Edit
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Chart Panel -->
+                    <div class="xl:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base">Grafik Realisasi Belanja per Bulan</h3>
+                                <p id="chartYearSubtitle" class="text-xs text-slate-500">Periode Januari s.d. Desember 2026</p>
+                            </div>
+                            <span class="text-xs font-medium text-slatebrand bg-slate-100 px-3 py-1 rounded-full">Chart.js</span>
+                        </div>
+                        <div class="relative flex-1 min-h-[280px] w-full">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2 justify-between items-center text-xs text-slate-500">
+                            <span>* Data otomatis ter-update saat Anda menyimpan barang baru.</span>
+                            <button onclick="navigate('rincian')" class="text-navy font-semibold hover:underline">Lihat Rincian per BPU <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= PAGE: DATA SEMUA BHP (MASTER) ================= -->
+            <section id="page-master" class="page-section hidden space-y-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-navy flex items-center">
+                                <i class="fa-solid fa-table-list mr-2 text-slatebrand"></i> Data Semua BHP (Master)
+                            </h2>
+                            <p class="text-xs text-slate-500">Seluruh item barang habis pakai yang telah diinput.</p>
+                        </div>
+                        <button onclick="exportMasterCSV()" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-file-csv mr-2 text-sm"></i> Export CSV (Excel)
+                        </button>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                        <div class="sm:col-span-2 relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="masterSearch" oninput="renderMasterTable()" placeholder="Cari uraian barang, no. bukti (BPU), atau nama toko..." class="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <select id="masterMonthFilter" onchange="renderMasterTable()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none bg-white">
+                                <option value="">Semua Bulan</option>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="bg-navy text-white uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th class="px-3 py-3 text-center">No</th>
+                                    <th class="px-3 py-3">Bulan</th>
+                                    <th class="px-3 py-3">Tanggal</th>
+                                    <th class="px-3 py-3">Kd. Kegiatan</th>
+                                    <th class="px-3 py-3">Kd. Rekening</th>
+                                    <th class="px-3 py-3">No. Bukti</th>
+                                    <th class="px-3 py-3">ID Barang</th>
+                                    <th class="px-3 py-3 min-w-[220px]">Uraian Barang / Jasa</th>
+                                    <th class="px-3 py-3 text-right">Jml</th>
+                                    <th class="px-3 py-3 text-right">Harga Satuan</th>
+                                    <th class="px-3 py-3 text-right">Realisasi (Rp)</th>
+                                    <th class="px-3 py-3">Nama Toko</th>
+                                    <th class="px-3 py-3">Keterangan</th>
+                                    <th class="px-3 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            <tfoot class="bg-slate-100 font-bold text-slate-800 border-t-2 border-slate-300">
+                                <tr>
+                                    <td colspan="10" class="px-3 py-3 text-right uppercase">Total Keseluruhan</td>
+                                    <td id="masterTotalRealisasi" class="px-3 py-3 text-right text-navy text-sm">Rp 0</td>
+                                    <td colspan="3"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= PAGE: REKAP PER NO. BUKTI ================= -->
+            <section id="page-rekap" class="page-section hidden space-y-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-navy flex items-center">
+                                <i class="fa-solid fa-receipt mr-2 text-slatebrand"></i> Rekap Per No. Bukti (BPU)
+                            </h2>
+                            <p class="text-xs text-slate-500">Ringkasan otomatis per BPU. Anda dapat mengisi Nama Toko langsung pada kolom yang tersedia.</p>
+                        </div>
+                        <button onclick="exportRekapCSV()" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-file-csv mr-2 text-sm"></i> Export CSV
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="bg-slatebrand text-white uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th class="px-4 py-3 text-center">No</th>
+                                    <th class="px-4 py-3">No. Bukti (BPU)</th>
+                                    <th class="px-4 py-3">Bulan</th>
+                                    <th class="px-4 py-3">Tanggal</th>
+                                    <th class="px-4 py-3 text-center">Jumlah Item</th>
+                                    <th class="px-4 py-3 text-right">Total Realisasi (Rp)</th>
+                                    <th class="px-4 py-3 min-w-[200px]">Nama Toko / Penyedia (Edit Langsung)</th>
+                                    <th class="px-4 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekapTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            <tfoot class="bg-slate-100 font-bold text-slate-800 border-t-2 border-slate-300">
+                                <tr>
+                                    <td colspan="4" class="px-4 py-3 text-right uppercase">Total Keseluruhan</td>
+                                    <td id="rekapTotalItem" class="px-4 py-3 text-center">0</td>
+                                    <td id="rekapTotalRealisasi" class="px-4 py-3 text-right text-navy text-sm">Rp 0</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= PAGE: RINCIAN PER NO. BUKTI ================= -->
+            <section id="page-rincian" class="page-section hidden space-y-5">
+                <!-- Print Header -->
+                <div class="print-only text-center mb-6 border-b-2 border-black pb-3">
+                    <h2 class="text-lg font-bold uppercase">Rincian Realisasi Belanja Dana BOSP (Barang Habis Pakai)</h2>
+                    <h3 class="text-base font-semibold">SMKN 1 KERINCI • NPSN: 10505461</h3>
+                    <p class="text-xs">RSU. PTP Nusantara VI Kayu Aro, Kec. Kayu Aro Barat, Kab. Kerinci, Prov. Jambi</p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 no-print">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-navy flex items-center">
+                                <i class="fa-solid fa-layer-group mr-2 text-slatebrand"></i> Rincian Per No. Bukti (BPU)
+                            </h2>
+                            <p class="text-xs text-slate-500">Daftar barang yang dipisahkan otomatis berdasarkan masing-masing Nomor Bukti.</p>
+                        </div>
+                        <button onclick="window.print()" class="inline-flex items-center justify-center bg-navy hover:bg-navy-light text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-print mr-2 text-sm"></i> Cetak Laporan (Print)
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select id="rincianMonthFilter" onchange="renderRincian()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none bg-white">
+                            <option value="">Semua Bulan</option>
+                            <option value="Januari">Januari</option>
+                            <option value="Februari">Februari</option>
+                            <option value="Maret">Maret</option>
+                            <option value="April">April</option>
+                            <option value="Mei">Mei</option>
+                            <option value="Juni">Juni</option>
+                            <option value="Juli">Juli</option>
+                            <option value="Agustus">Agustus</option>
+                            <option value="September">September</option>
+                            <option value="Oktober">Oktober</option>
+                            <option value="November">November</option>
+                            <option value="Desember">Desember</option>
+                        </select>
+                        <select id="rincianBpuFilter" onchange="renderRincian()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none bg-white">
+                            <option value="">Semua No. Bukti (BPU)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Container for BPU Blocks -->
+                <div id="rincianContainer" class="space-y-6"></div>
+
+                <!-- Print Signatures -->
+                <div class="print-only mt-10 grid grid-cols-2 text-center text-xs">
+                    <div>
+                        <p>Menyetujui,</p>
+                        <p>Kepala Sekolah</p>
+                        <br><br><br>
+                        <p class="font-bold underline">ALMI Z, S.Pt., MM</p>
+                        <p>NIP. 197401012006041012</p>
+                    </div>
+                    <div>
+                        <p id="printSignatureDate">Kec. Kayu Aro Barat, 31 Desember 2026</p>
+                        <p>Bendahara,</p>
+                        <br><br><br>
+                        <p class="font-bold underline">ARMAN PELANI, S.Pd., MM</p>
+                        <p>NIP. 197710082005011010</p>
+                    </div>
+                </div>
+            </section>
+
+                </div> <!-- End Content Wrapper -->
+            </div> <!-- End Flex Wrapper -->
+
+        </main>
+    </div>
+
+    <!-- Custom Confirm Modal (no alert/confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 id="modalTitle" class="text-lg font-bold text-slate-800 text-center">Konfirmasi</h3>
+            <p id="modalMessage" class="text-sm text-slate-500 text-center mt-2">Apakah Anda yakin?</p>
+            <div class="flex items-center justify-center gap-3 mt-6">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">Batal</button>
+                <button id="modalConfirmBtn" class="flex-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan / Ganti Password -->
+    <div id="passwordModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div class="bg-navy px-5 py-4 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-300"></i> Pengaturan Password Login
+                </h3>
+                <button type="button" onclick="closePasswordModal()" class="text-white/70 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="changePasswordForm" class="p-5 space-y-3.5">
+                <div id="pwChangeError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3 py-2 rounded-lg"></div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password Lama</label>
+                    <input type="password" id="oldPassword" required placeholder="Masukkan password lama"
+                        class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+                    <input type="password" id="newPassword" required minlength="4" placeholder="Minimal 4 karakter"
+                        class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
+                    <input type="password" id="confirmNewPassword" required minlength="4" placeholder="Ulangi password baru"
+                        class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                </div>
+                <div class="flex items-center gap-2.5 pt-2">
+                    <button type="button" onclick="closePasswordModal()" class="flex-1 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Batal</button>
+                    <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Profil Sekolah & Pejabat -->
+    <div id="profileModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+            <div class="bg-navy px-5 py-4 text-white flex items-center justify-between shrink-0">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-building-user text-accent"></i> Edit Profil Sekolah & Pejabat Pengelola
+                </h3>
+                <button type="button" onclick="closeProfileModal()" class="text-white/70 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 overflow-y-auto flex-1">
+                <!-- Kiri: Formulir Edit Profil -->
+                <form id="profileForm" class="lg:col-span-7 p-5 space-y-5 border-b lg:border-b-0 lg:border-r border-slate-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-navy border-b border-slate-200 pb-1.5">
+                        <i class="fa-solid fa-school mr-1.5"></i> Data Profil Sekolah
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah</label>
+                            <input type="text" id="profNamaSekolah" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">NPSN</label>
+                            <input type="text" id="profNpsn" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap</label>
+                            <input type="text" id="profAlamat" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kecamatan (untuk TTD cetak)</label>
+                            <input type="text" id="profKecamatan" placeholder="Contoh: Kec. Kayu Aro Barat" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Dana</label>
+                            <input type="text" id="profSumberDana" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Pejabat -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-navy border-b border-slate-200 pb-1.5">
+                        <i class="fa-solid fa-users-gear mr-1.5"></i> Data Pejabat & Pengelola
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                            <input type="text" id="profKepsekNama" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                            <input type="text" id="profKepsekNip" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Bendahara</label>
+                            <input type="text" id="profBendaharaNama" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Bendahara</label>
+                            <input type="text" id="profBendaharaNip" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Operator ARKAS</label>
+                            <input type="text" id="profOperatorNama" placeholder="Masukkan nama operator ARKAS" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-navy/20 focus:border-navy outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Operator ARKAS</label>
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+                        <button type="button" onclick="closeProfileModal()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Tutup</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Profil
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Kanan: Panel Tampilan Data Profil Tersimpan -->
+                <div class="lg:col-span-5 p-5 bg-slate-50 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-address-card text-accent"></i> Data Profil Tersimpan
+                        </h4>
+                        <span id="profileSavedBadge" class="hidden text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">
+                            <i class="fa-solid fa-check mr-1"></i> Tersimpan
+                        </span>
+                    </div>
+                    <div id="profilePreviewCard" class="space-y-3 text-xs text-slate-700"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+    <script>
+        const AUTH_CREDS_KEY = 'bhp_smkn1_kerinci_auth_creds';
+        const AUTH_SESSION_KEY = 'bhp_smkn1_kerinci_logged_in';
+        const ACTIVE_YEAR_KEY = 'bhp_smkn1_kerinci_active_year';
+        const PROFILE_KEY = 'bhp_smkn1_kerinci_profile';
+        const DEFAULT_PROFILE = {
+            namaSekolah: 'SMKN 1 KERINCI',
+            npsn: '10505461',
+            alamat: 'RSU. PTP Nusantara VI Kayu Aro, Kec. Kayu Aro Barat, Kab. Kerinci, Prov. Jambi',
+            kecamatan: 'Kec. Kayu Aro Barat',
+            sumberDana: 'Dana BOSP Reguler',
+            kepsekNama: 'ALMI Z, S.Pt., MM',
+            kepsekNip: '197401012006041012',
+            bendaharaNama: 'ARMAN PELANI, S.Pd., MM',
+            bendaharaNip: '197710082005011010',
+            operatorNama: '',
+            operatorNip: '',
+            pengurusNama: '',
+            pengurusNip: ''
+        };
+        const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        let currentYear = localStorage.getItem(ACTIVE_YEAR_KEY) || '2026';
+        let items = [];
+        let monthlyChart = null;
+        let confirmCallback = null;
+
+        const DEFAULT_CREDENTIALS = { username: 'admin', password: 'admin123' };
+        const SAMPLE_DATA = [
+            { id: 's1', bulan: 'Agustus', tanggal: '2026-08-08', kodeKegiatan: '06.05.07.', kodeRekening: '5.1.02.01.01.0002', noBukti: 'BPU94', idBarang: '1.1.12.01.01.0002.002', uraian: 'Urea', jumlah: 100, harga: 10000, toko: '', keterangan: '' },
+            { id: 's2', bulan: 'Agustus', tanggal: '2026-08-19', kodeKegiatan: '06.05.08.', kodeRekening: '5.1.02.01.01.0024', noBukti: 'BPU101', idBarang: '2024.00.00.15', uraian: 'Spidol White Board (BG 12)', jumlah: 100, harga: 10000, toko: '', keterangan: '' },
+            { id: 's3', bulan: 'September', tanggal: '2026-09-02', kodeKegiatan: '06.05.08.', kodeRekening: '5.1.02.01.01.0024', noBukti: 'BPU142', idBarang: '1.1.12.01.03.0001.000', uraian: 'Kertas HVS A4 80 gr', jumlah: 20, harga: 70000, toko: '', keterangan: '' },
+            { id: 's4', bulan: 'Oktober', tanggal: '2026-10-02', kodeKegiatan: '08.04.06.', kodeRekening: '5.1.02.01.01.0026', noBukti: 'BPU168', idBarang: '1.1.12.01.03.0001.000', uraian: 'Penggandaan kertas A4/F4', jumlah: 19800, harga: 300, toko: '', keterangan: '' },
+            { id: 's5', bulan: 'November', tanggal: '2026-11-21', kodeKegiatan: '06.05.07.', kodeRekening: '5.1.02.01.01.0002', noBukti: 'BPU192', idBarang: '1.1.12.01.01.0002.002', uraian: 'NPK', jumlah: 150, harga: 20000, toko: '', keterangan: '' },
+            { id: 's6', bulan: 'Desember', tanggal: '2026-12-03', kodeKegiatan: '06.05.08.', kodeRekening: '5.1.02.01.01.0027', noBukti: 'BPU239', idBarang: '1.1.12.01.03.0004.000', uraian: 'Materai 10.000', jumlah: 60, harga: 10000, toko: '', keterangan: '' }
+        ];
+
+        function getStorageKey(year = currentYear) {
+            return `bhp_smkn1_kerinci_${year}`;
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                items = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                console.error('Gagal memuat data:', e);
+                items = [];
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(items));
+            } catch (e) {
+                console.error('Gagal menyimpan data:', e);
+            }
+        }
+
+        function getCredentials() {
+            try {
+                const raw = localStorage.getItem(AUTH_CREDS_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { ...DEFAULT_CREDENTIALS };
+        }
+
+        function formatRp(num) {
+            return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navy text-white'
+            };
+            toast.className = `toast-enter px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        function switchYear(newYear) {
+            currentYear = String(newYear);
+            localStorage.setItem(ACTIVE_YEAR_KEY, currentYear);
+            loadData();
+            applyProfileToUI();
+            updateYearLabels();
+            refreshAll();
+            showToast(`Beralih ke Tahun Anggaran ${currentYear}`, 'info');
+        }
+
+        function getProfile() {
+            try {
+                const raw = localStorage.getItem(PROFILE_KEY);
+                if (raw) return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+            } catch (e) {}
+            return { ...DEFAULT_PROFILE };
+        }
+
+        function saveProfileData(profile) {
+            try {
+                localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+            } catch (e) {
+                console.error('Gagal menyimpan profil:', e);
+            }
+        }
+
+        function applyProfileToUI() {
+            const p = getProfile();
+            // Update Login Screen subtitle
+            const loginSub = document.querySelector('#loginScreen p.text-blue-200');
+            if (loginSub) loginSub.textContent = `${p.namaSekolah} • TA ${currentYear} (NPSN: ${p.npsn})`;
+
+            // Update Sidebar
+            const sbYear = document.getElementById('sidebarYearText');
+            if (sbYear) sbYear.textContent = `${p.namaSekolah} • TA ${currentYear}`;
+            const sbFooter = document.querySelector('#sidebar .bg-navy-dark\\/50');
+            if (sbFooter) {
+                sbFooter.innerHTML = `<p class="font-semibold text-white">NPSN: ${p.npsn}</p><p class="truncate">${p.sumberDana}</p>`;
+            }
+
+            // Update Dashboard Banner
+            const dashBanner = document.querySelector('#page-dashboard > div:first-child');
+            if (dashBanner) {
+                const badge = dashBanner.querySelector('span.bg-emerald-50');
+                if (badge) badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5 text-[10px]"></i> ${p.sumberDana}`;
+                const h2 = dashBanner.querySelector('h2');
+                if (h2) h2.textContent = p.namaSekolah;
+                const addrP = h2 ? h2.nextElementSibling : null;
+                if (addrP) addrP.textContent = p.alamat;
+                const infoBox = dashBanner.querySelector('.md\\:text-right');
+                if (infoBox) {
+                    infoBox.innerHTML = `
+                        <p><span class="font-semibold text-slate-700">NPSN:</span> ${p.npsn}</p>
+                        <p><span class="font-semibold text-slate-700">Tahun Anggaran:</span> <span id="dashboardYearText">${currentYear}</span></p>
+                        <p><span class="font-semibold text-slate-700">Kepala Sekolah:</span> ${p.kepsekNama || '-'}</p>
+                        <p><span class="font-semibold text-slate-700">Bendahara:</span> ${p.bendaharaNama || '-'}</p>
+                        <p><span class="font-semibold text-slate-700">Operator ARKAS:</span> ${p.operatorNama || '-'}</p>
+                        <p><span class="font-semibold text-slate-700">Pengurus Barang:</span> ${p.pengurusNama || '-'}</p>
+                    `;
+                }
+            }
+        }
+
+        function renderProfilePreview() {
+            const p = getProfile();
+            const card = document.getElementById('profilePreviewCard');
+            if (!card) return;
+            card.innerHTML = `
+                <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm space-y-1.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Identitas Sekolah</p>
+                    <p class="text-sm font-bold text-navy">${p.namaSekolah || '-'}</p>
+                    <p><span class="font-semibold text-slate-500">NPSN:</span> ${p.npsn || '-'}</p>
+                    <p><span class="font-semibold text-slate-500">Alamat:</span> ${p.alamat || '-'}</p>
+                    <p><span class="font-semibold text-slate-500">Kecamatan:</span> ${p.kecamatan || '-'}</p>
+                    <p><span class="font-semibold text-slate-500">Sumber Dana:</span> <span class="inline-block bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-md border border-emerald-200">${p.sumberDana || '-'}</span></p>
+                </div>
+
+                <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pejabat & Pengelola</p>
+                    <div class="border-l-2 border-navy pl-2.5">
+                        <p class="text-[10px] text-slate-400">Kepala Sekolah</p>
+                        <p class="font-semibold text-slate-800">${p.kepsekNama || '-'}</p>
+                        <p class="text-[11px] text-slate-500">NIP. ${p.kepsekNip || '-'}</p>
+                    </div>
+                    <div class="border-l-2 border-slatebrand pl-2.5">
+                        <p class="text-[10px] text-slate-400">Bendahara</p>
+                        <p class="font-semibold text-slate-800">${p.bendaharaNama || '-'}</p>
+                        <p class="text-[11px] text-slate-500">NIP. ${p.bendaharaNip || '-'}</p>
+                    </div>
+                    <div class="border-l-2 border-accent pl-2.5">
+                        <p class="text-[10px] text-slate-400">Operator ARKAS</p>
+                        <p class="font-semibold text-slate-800">${p.operatorNama || '-'}</p>
+                        <p class="text-[11px] text-slate-500">NIP. ${p.operatorNip || '-'}</p>
+                    </div>
+                    <div class="border-l-2 border-amber-500 pl-2.5">
+                        <p class="text-[10px] text-slate-400">Pengurus Barang</p>
+                        <p class="font-semibold text-slate-800">${p.pengurusNama || '-'}</p>
+                        <p class="text-[11px] text-slate-500">NIP. ${p.pengurusNip || '-'}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openProfileModal() {
+            const p = getProfile();
+            document.getElementById('profNamaSekolah').value = p.namaSekolah;
+            document.getElementById('profNpsn').value = p.npsn;
+            document.getElementById('profAlamat').value = p.alamat;
+            document.getElementById('profKecamatan').value = p.kecamatan;
+            document.getElementById('profSumberDana').value = p.sumberDana;
+            document.getElementById('profKepsekNama').value = p.kepsekNama;
+            document.getElementById('profKepsekNip').value = p.kepsekNip;
+            document.getElementById('profBendaharaNama').value = p.bendaharaNama;
+            document.getElementById('profBendaharaNip').value = p.bendaharaNip;
+            document.getElementById('profOperatorNama').value = p.operatorNama;
+            document.getElementById('profOperatorNip').value = p.operatorNip;
+            document.getElementById('profPengurusNama').value = p.pengurusNama;
+            document.getElementById('profPengurusNip').value = p.pengurusNip;
+            renderProfilePreview();
+            const badge = document.getElementById('profileSavedBadge');
+            if (badge) badge.classList.add('hidden');
+            const modal = document.getElementById('profileModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            closeSidebar();
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const updated = {
+                namaSekolah: document.getElementById('profNamaSekolah').value.trim(),
+                npsn: document.getElementById('profNpsn').value.trim(),
+                alamat: document.getElementById('profAlamat').value.trim(),
+                kecamatan: document.getElementById('profKecamatan').value.trim(),
+                sumberDana: document.getElementById('profSumberDana').value.trim(),
+                kepsekNama: document.getElementById('profKepsekNama').value.trim(),
+                kepsekNip: document.getElementById('profKepsekNip').value.trim(),
+                bendaharaNama: document.getElementById('profBendaharaNama').value.trim(),
+                bendaharaNip: document.getElementById('profBendaharaNip').value.trim(),
+                operatorNama: document.getElementById('profOperatorNama').value.trim(),
+                operatorNip: document.getElementById('profOperatorNip').value.trim(),
+                pengurusNama: document.getElementById('profPengurusNama').value.trim(),
+                pengurusNip: document.getElementById('profPengurusNip').value.trim()
+            };
+            saveProfileData(updated);
+            applyProfileToUI();
+            renderProfilePreview();
+            const badge = document.getElementById('profileSavedBadge');
+            if (badge) badge.classList.remove('hidden');
+            showToast('Profil sekolah & data pejabat berhasil disimpan!', 'success');
+        });
+        function updateYearLabels() {
+            const p = getProfile();
+            const sb = document.getElementById('sidebarYearText');
+            const db = document.getElementById('dashboardYearText');
+            const kpi = document.getElementById('kpiYearRangeText');
+            const ch = document.getElementById('chartYearSubtitle');
+            const pr = document.getElementById('printSignatureDate');
+            const sel = document.getElementById('yearSelect');
+            if (sb) sb.textContent = `${p.namaSekolah} • TA ${currentYear}`;
+            if (db) db.textContent = currentYear;
+            if (kpi) kpi.textContent = `Januari – Desember ${currentYear}`;
+            if (ch) ch.textContent = `Periode Januari s.d. Desember ${currentYear}`;
+            if (pr) pr.textContent = `${p.kecamatan || 'Kec. Kayu Aro Barat'}, 31 Desember ${currentYear}`;
+            if (sel) sel.value = currentYear;
+        }
+
+        function checkAuth() {
+            const isLoggedIn = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+            const loginScreen = document.getElementById('loginScreen');
+            if (isLoggedIn) {
+                loginScreen.classList.add('hidden');
+            } else {
+                loginScreen.classList.remove('hidden');
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('loginError').classList.add('hidden');
+            }
+        }
+
+        // Toggle show/hide password di halaman login
+        document.getElementById('toggleLoginPassword').addEventListener('click', () => {
+            const pwInput = document.getElementById('loginPassword');
+            const icon = document.querySelector('#toggleLoginPassword i');
+            if (pwInput.type === 'password') {
+                pwInput.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                pwInput.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+
+        // Handle Login Form Submit
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const userInput = document.getElementById('loginUsername').value.trim();
+            const passInput = document.getElementById('loginPassword').value;
+            const creds = getCredentials();
+            const errBox = document.getElementById('loginError');
+            const errText = document.getElementById('loginErrorText');
+
+            if (userInput === creds.username && passInput === creds.password) {
+                sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+                errBox.classList.add('hidden');
+                document.getElementById('loginScreen').classList.add('hidden');
+                showToast(`Selamat datang, ${creds.username}!`, 'success');
+                refreshAll();
+            } else {
+                errText.textContent = 'Username atau password salah! Silakan coba lagi.';
+                errBox.classList.remove('hidden');
+                errBox.classList.remove('shake');
+                void errBox.offsetWidth; // restart animation
+                errBox.classList.add('shake');
+            }
+        });
+
+        // Logout
+        function logout() {
+            openConfirmModal('Keluar dari Aplikasi?', 'Sesi Anda akan dikunci dan Anda harus login kembali untuk mengakses data.', () => {
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+                closeSidebar();
+                checkAuth();
+                showToast('Anda telah keluar dari aplikasi.', 'info');
+            });
+        }
+
+        // Ganti Password Modal
+        function openPasswordModal() {
+            document.getElementById('changePasswordForm').reset();
+            document.getElementById('pwChangeError').classList.add('hidden');
+            const modal = document.getElementById('passwordModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            closeSidebar();
+        }
+        function closePasswordModal() {
+            const modal = document.getElementById('passwordModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPw = document.getElementById('oldPassword').value;
+            const newPw = document.getElementById('newPassword').value;
+            const confirmPw = document.getElementById('confirmNewPassword').value;
+            const creds = getCredentials();
+            const errBox = document.getElementById('pwChangeError');
+
+            if (oldPw !== creds.password) {
+                errBox.textContent = 'Password lama tidak sesuai!';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (newPw.length < 4) {
+                errBox.textContent = 'Password baru minimal 4 karakter!';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (newPw !== confirmPw) {
+                errBox.textContent = 'Konfirmasi password baru tidak cocok!';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            localStorage.setItem(AUTH_CREDS_KEY, JSON.stringify({ username: creds.username, password: newPw }));
+            closePasswordModal();
+            showToast('Password berhasil diperbarui!', 'success');
+        });
+
+        // Navigation
+        function navigate(pageId) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/15', 'text-white', 'shadow-sm');
+                btn.classList.add('text-blue-100');
+            });
+            const activeBtn = document.querySelector(`[data-nav="${pageId}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white/15', 'text-white', 'shadow-sm');
+                activeBtn.classList.remove('text-blue-100');
+            }
+            // close mobile sidebar
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+            // auto-hide sidebar on desktop too when a menu item is clicked
+            if (window.innerWidth >= 1024) {
+                document.body.classList.add('sidebar-collapsed');
+                const toggleText = document.getElementById('desktopSidebarToggleText');
+                if (toggleText) toggleText.textContent = 'Menu';
+            }
+
+            if (pageId === 'dashboard') updateDashboard();
+            if (pageId === 'master') renderMasterTable();
+            if (pageId === 'rekap') renderRekapTable();
+            if (pageId === 'rincian') { populateRincianBpuFilter(); renderRincian(); }
+        }
+
+        function toggleSidebar() {
+            const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+            const toggleText = document.getElementById('desktopSidebarToggleText');
+            if (toggleText) {
+                toggleText.textContent = isCollapsed ? 'Menu' : 'Tutup';
+            }
+        }
+
+        // Mobile sidebar toggles
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.remove('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.remove('hidden');
+        });
+        const closeSidebar = () => {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+        };
+        document.getElementById('closeSidebarBtn').addEventListener('click', closeSidebar);
+        document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+
+        // Live Realisasi Calculation
+        const calcPreview = () => {
+            const jml = parseFloat(document.getElementById('inputJumlah').value) || 0;
+            const hrg = parseFloat(document.getElementById('inputHarga').value) || 0;
+            document.getElementById('inputRealisasiPreview').value = formatRp(jml * hrg);
+        };
+        document.getElementById('inputJumlah').addEventListener('input', calcPreview);
+        document.getElementById('inputHarga').addEventListener('input', calcPreview);
+
+        // Form Submit (Create / Update)
+        document.getElementById('bhpForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+            const data = {
+                id: editId || ('bhp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                bulan: document.getElementById('inputBulan').value,
+                tanggal: document.getElementById('inputTanggal').value,
+                kodeKegiatan: document.getElementById('inputKodeKegiatan').value.trim(),
+                kodeRekening: document.getElementById('inputKodeRekening').value.trim(),
+                noBukti: document.getElementById('inputNoBukti').value.trim().toUpperCase(),
+                idBarang: document.getElementById('inputIdBarang').value.trim(),
+                uraian: document.getElementById('inputUraian').value.trim(),
+                jumlah: parseFloat(document.getElementById('inputJumlah').value) || 0,
+                harga: parseFloat(document.getElementById('inputHarga').value) || 0,
+                toko: document.getElementById('inputToko').value.trim(),
+                keterangan: document.getElementById('inputKeterangan').value.trim()
+            };
+
+            if (editId) {
+                const idx = items.findIndex(x => x.id === editId);
+                if (idx !== -1) items[idx] = data;
+                showToast('Data barang berhasil diperbarui!', 'success');
+            } else {
+                items.push(data);
+                showToast(`Tersimpan ke ${data.noBukti} & semua tabel otomatis ter-update!`, 'success');
+            }
+            saveData();
+            resetForm();
+            refreshAll();
+        });
+
+        function resetForm() {
+            document.getElementById('bhpForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('inputTanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('inputRealisasiPreview').value = 'Rp 0';
+            document.getElementById('formModeBadge').textContent = 'Mode Tambah';
+            document.getElementById('submitBtn').innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i> SIMPAN DATA BHP';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        function editItem(id) {
+            const item = items.find(x => x.id === id);
+            if (!item) return;
+            navigate('dashboard');
+            document.getElementById('editId').value = item.id;
+            document.getElementById('inputBulan').value = item.bulan;
+            document.getElementById('inputTanggal').value = item.tanggal;
+            document.getElementById('inputKodeKegiatan').value = item.kodeKegiatan;
+            document.getElementById('inputKodeRekening').value = item.kodeRekening;
+            document.getElementById('inputNoBukti').value = item.noBukti;
+            document.getElementById('inputIdBarang').value = item.idBarang;
+            document.getElementById('inputUraian').value = item.uraian;
+            document.getElementById('inputJumlah').value = item.jumlah;
+            document.getElementById('inputHarga').value = item.harga;
+            document.getElementById('inputToko').value = item.toko;
+            document.getElementById('inputKeterangan').value = item.keterangan;
+            calcPreview();
+            document.getElementById('formModeBadge').textContent = 'Mode Edit';
+            document.getElementById('submitBtn').innerHTML = '<i class="fa-solid fa-pen-to-square mr-2"></i> PERBARUI DATA';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteItem(id) {
+            openConfirmModal('Hapus Barang?', 'Data barang ini akan dihapus dari daftar master, rekap, dan rincian BPU.', () => {
+                items = items.filter(x => x.id !== id);
+                saveData();
+                refreshAll();
+                showToast('Data berhasil dihapus.', 'info');
+            });
+        }
+
+        function loadSampleData() {
+            openConfirmModal('Muat Data Contoh?', 'Ini akan menambahkan contoh data BHP SMKN 1 Kerinci (Agustus–Desember 2026).', () => {
+                items = JSON.parse(JSON.stringify(SAMPLE_DATA));
+                saveData();
+                refreshAll();
+                showToast('Data contoh SMKN 1 Kerinci berhasil dimuat!', 'success');
+            });
+        }
+
+        function confirmClearAll() {
+            openConfirmModal('Kosongkan Semua Data?', 'Seluruh data BHP yang tersimpan di browser akan dihapus permanen agar aplikasi kembali baru.', () => {
+                items = [];
+                saveData();
+                refreshAll();
+                showToast('Semua data telah dikosongkan.', 'info');
+            });
+        }
+
+        // Helper: Group by BPU
+        function getGroupedByBPU() {
+            const map = {};
+            items.forEach(item => {
+                const key = item.noBukti || 'TANPA-BPU';
+                if (!map[key]) {
+                    map[key] = {
+                        noBukti: key,
+                        bulan: item.bulan,
+                        tanggal: item.tanggal,
+                        toko: item.toko || '',
+                        items: [],
+                        total: 0
+                    };
+                }
+                map[key].items.push(item);
+                map[key].total += (item.jumlah * item.harga);
+                if (!map[key].toko && item.toko) map[key].toko = item.toko;
+            });
+            return Object.values(map);
+        }
+
+        // Update BPU datalist suggestions
+        function updateBpuSuggestions() {
+            const dl = document.getElementById('bpuSuggestions');
+            const bpus = [...new Set(items.map(i => i.noBukti))];
+            dl.innerHTML = bpus.map(b => `<option value="${b}">`).join('');
+        }
+
+        // Dashboard KPI & Chart
+        function updateDashboard() {
+            const totalRealisasi = items.reduce((sum, i) => sum + (i.jumlah * i.harga), 0);
+            const uniqueBpus = new Set(items.map(i => i.noBukti)).size;
+            const activeMonths = new Set(items.map(i => i.bulan)).size;
+
+            document.getElementById('kpiTotalRealisasi').textContent = formatRp(totalRealisasi);
+            document.getElementById('kpiTotalItem').textContent = items.length.toLocaleString('id-ID');
+            document.getElementById('kpiTotalBPU').textContent = uniqueBpus.toLocaleString('id-ID');
+            document.getElementById('kpiBulanAktif').textContent = `${activeMonths} Bulan`;
+
+            const monthlyTotals = MONTHS.map(m =>
+                items.filter(i => i.bulan === m).reduce((s, i) => s + (i.jumlah * i.harga), 0)
+            );
+
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            if (monthlyChart) {
+                monthlyChart.data.datasets[0].data = monthlyTotals;
+                monthlyChart.update();
+            } else {
+                monthlyChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: MONTHS,
+                        datasets: [{
+                            label: 'Realisasi Belanja (Rp)',
+                            data: monthlyTotals,
+                            backgroundColor: '#1B365D',
+                            hoverBackgroundColor: '#10B981',
+                            borderRadius: 6,
+                            maxBarThickness: 48
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: { label: (c) => formatRp(c.raw) }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: (v) => v >= 1000000 ? 'Rp ' + (v/1000000).toFixed(1) + ' Jt' : 'Rp ' + v.toLocaleString('id-ID'),
+                                    font: { size: 11 }
+                                },
+                                grid: { color: '#f1f5f9' }
+                            },
+                            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Render Master Table
+        function renderMasterTable() {
+            const q = document.getElementById('masterSearch').value.toLowerCase();
+            const m = document.getElementById('masterMonthFilter').value;
+            const filtered = items.filter(i => {
+                const matchMonth = !m || i.bulan === m;
+                const matchQ = !q || i.uraian.toLowerCase().includes(q) || i.noBukti.toLowerCase().includes(q) || (i.toko || '').toLowerCase().includes(q);
+                return matchMonth && matchQ;
+            });
+
+            const tbody = document.getElementById('masterTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-400">Belum ada data barang. Silakan input melalui Dashboard atau klik "Muat Data Contoh".</td></tr>`;
+                document.getElementById('masterTotalRealisasi').textContent = 'Rp 0';
+                return;
+            }
+
+            let total = 0;
+            tbody.innerHTML = filtered.map((item, idx) => {
+                const sub = item.jumlah * item.harga;
+                total += sub;
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-3 py-2.5 text-center text-slate-500">${idx + 1}</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-md bg-blue-50 text-navy font-medium">${item.bulan}</span></td>
+                        <td class="px-3 py-2.5 text-slate-600">${item.tanggal}</td>
+                        <td class="px-3 py-2.5 text-slate-500">${item.kodeKegiatan || '-'}</td>
+                        <td class="px-3 py-2.5 text-slate-500">${item.kodeRekening || '-'}</td>
+                        <td class="px-3 py-2.5 font-semibold text-navy">${item.noBukti}</td>
+                        <td class="px-3 py-2.5 text-slate-500">${item.idBarang || '-'}</td>
+                        <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-normal">${item.uraian}</td>
+                        <td class="px-3 py-2.5 text-right">${item.jumlah.toLocaleString('id-ID')}</td>
+                        <td class="px-3 py-2.5 text-right">${item.harga.toLocaleString('id-ID')}</td>
+                        <td class="px-3 py-2.5 text-right font-semibold text-slate-900">${formatRp(sub)}</td>
+                        <td class="px-3 py-2.5 text-slate-600">${item.toko || '<span class="text-slate-300 italic">Kosong</span>'}</td>
+                        <td class="px-3 py-2.5 text-slate-500">${item.keterangan || '-'}</td>
+                        <td class="px-3 py-2.5 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="editItem('${item.id}')" title="Edit" class="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteItem('${item.id}')" title="Hapus" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('masterTotalRealisasi').textContent = formatRp(total);
+        }
+
+        // Update Toko directly from Rekap table
+        function updateTokoByBPU(noBukti, newToko) {
+            items.forEach(item => {
+                if (item.noBukti === noBukti) item.toko = newToko.trim();
+            });
+            saveData();
+            showToast(`Nama toko untuk ${noBukti} diperbarui!`, 'success');
+        }
+
+        // Render Rekap Per No. Bukti
+        function renderRekapTable() {
+            const groups = getGroupedByBPU();
+            const tbody = document.getElementById('rekapTableBody');
+            if (groups.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Belum ada data transaksi BPU.</td></tr>`;
+                document.getElementById('rekapTotalItem').textContent = '0';
+                document.getElementById('rekapTotalRealisasi').textContent = 'Rp 0';
+                return;
+            }
+
+            let sumItems = 0, sumTotal = 0;
+            tbody.innerHTML = groups.map((g, idx) => {
+                sumItems += g.items.length;
+                sumTotal += g.total;
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                        <td class="px-4 py-3 font-bold text-navy">${g.noBukti}</td>
+                        <td class="px-4 py-3">${g.bulan}</td>
+                        <td class="px-4 py-3 text-slate-600">${g.tanggal}</td>
+                        <td class="px-4 py-3 text-center font-semibold">${g.items.length}</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-900">${formatRp(g.total)}</td>
+                        <td class="px-4 py-3">
+                            <input type="text" value="${g.toko}" onchange="updateTokoByBPU('${g.noBukti}', this.value)" placeholder="Klik untuk isi nama toko..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 focus:border-navy focus:ring-1 focus:ring-navy outline-none bg-slate-50/50">
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <button onclick="viewBpuDetail('${g.noBukti}')" class="px-3 py-1.5 rounded-lg bg-navy/10 hover:bg-navy text-navy hover:text-white font-medium text-xs transition">
+                                Lihat Rincian
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('rekapTotalItem').textContent = sumItems.toLocaleString('id-ID');
+            document.getElementById('rekapTotalRealisasi').textContent = formatRp(sumTotal);
+        }
+
+        function viewBpuDetail(noBukti) {
+            navigate('rincian');
+            document.getElementById('rincianBpuFilter').value = noBukti;
+            renderRincian();
+        }
+
+        // Rincian Per No. Bukti
+        function populateRincianBpuFilter() {
+            const sel = document.getElementById('rincianBpuFilter');
+            const current = sel.value;
+            const bpus = [...new Set(items.map(i => i.noBukti))];
+            sel.innerHTML = `<option value="">Semua No. Bukti (BPU)</option>` + bpus.map(b => `<option value="${b}">${b}</option>`).join('');
+            if (bpus.includes(current)) sel.value = current;
+        }
+
+        function renderRincian() {
+            const mFilter = document.getElementById('rincianMonthFilter').value;
+            const bFilter = document.getElementById('rincianBpuFilter').value;
+            const groups = getGroupedByBPU().filter(g => {
+                return (!mFilter || g.bulan === mFilter) && (!bFilter || g.noBukti === bFilter);
+            });
+
+            const container = document.getElementById('rincianContainer');
+            if (groups.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">Tidak ada rincian No. Bukti (BPU) untuk ditampilkan.</div>`;
+                return;
+            }
+
+            container.innerHTML = groups.map(g => `
+                <div class="bpu-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slatebrand text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="font-bold bg-white/15 px-3 py-1 rounded-lg tracking-wide">${g.noBukti}</span>
+                            <span><i class="fa-regular fa-calendar mr-1 opacity-75"></i> ${g.bulan} (${g.tanggal})</span>
+                        </div>
+                        <div class="font-medium">
+                            <i class="fa-solid fa-store mr-1 opacity-75"></i> Toko: <span class="underline">${g.toko || '________________'}</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-center w-10">No</th>
+                                    <th class="px-4 py-2.5">ID Barang</th>
+                                    <th class="px-4 py-2.5">Uraian Barang / Jasa</th>
+                                    <th class="px-4 py-2.5 text-right">Jumlah</th>
+                                    <th class="px-4 py-2.5 text-right">Harga Satuan</th>
+                                    <th class="px-4 py-2.5 text-right">Realisasi (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${g.items.map((item, i) => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-4 py-2.5 text-center text-slate-500">${i + 1}</td>
+                                        <td class="px-4 py-2.5 text-slate-500">${item.idBarang || '-'}</td>
+                                        <td class="px-4 py-2.5 font-medium text-slate-800">${item.uraian}${item.keterangan ? ` <span class="text-slate-400">(${item.keterangan})</span>` : ''}</td>
+                                        <td class="px-4 py-2.5 text-right">${item.jumlah.toLocaleString('id-ID')}</td>
+                                        <td class="px-4 py-2.5 text-right">${item.harga.toLocaleString('id-ID')}</td>
+                                        <td class="px-4 py-2.5 text-right font-semibold text-slate-900">${formatRp(item.jumlah * item.harga)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                            <tfoot class="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
+                                <tr>
+                                    <td colspan="5" class="px-4 py-2.5 text-right">Subtotal ${g.noBukti}</td>
+                                    <td class="px-4 py-2.5 text-right text-navy text-sm">${formatRp(g.total)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Export CSV Helpers
+        function downloadCSV(filename, csvContent) {
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Berhasil mengunduh ${filename}`, 'success');
+        }
+
+        function exportMasterCSV() {
+            const headers = ['No', 'Bulan', 'Tanggal', 'Kode Kegiatan', 'Kode Rekening', 'No Bukti', 'ID Barang', 'Uraian', 'Jumlah', 'Harga Satuan', 'Realisasi', 'Nama Toko', 'Keterangan'];
+            const rows = items.map((i, idx) => [
+                idx + 1, i.bulan, i.tanggal, i.kodeKegiatan, i.kodeRekening, i.noBukti, i.idBarang,
+                `"${(i.uraian || '').replace(/"/g, '""')}"`, i.jumlah, i.harga, i.jumlah * i.harga,
+                `"${(i.toko || '').replace(/"/g, '""')}"`, `"${(i.keterangan || '').replace(/"/g, '""')}"`
+            ].join(','));
+            downloadCSV(`Data_Semua_BHP_SMKN1_Kerinci_${currentYear}.csv`, [headers.join(','), ...rows].join('\n'));
+        }
+
+        function exportRekapCSV() {
+            const headers = ['No', 'No Bukti', 'Bulan', 'Tanggal', 'Jumlah Item', 'Total Realisasi', 'Nama Toko'];
+            const rows = getGroupedByBPU().map((g, idx) => [
+                idx + 1, g.noBukti, g.bulan, g.tanggal, g.items.length, g.total, `"${(g.toko || '').replace(/"/g, '""')}"`
+            ].join(','));
+            downloadCSV(`Rekap_Per_No_Bukti_SMKN1_Kerinci_${currentYear}.csv`, [headers.join(','), ...rows].join('\n'));
+        }
+
+        function refreshAll() {
+            updateBpuSuggestions();
+            updateDashboard();
+            renderMasterTable();
+            renderRekapTable();
+            populateRincianBpuFilter();
+            renderRincian();
+        }
+
+        // Init
+        window.onload = () => {
+            checkAuth();
+            applyProfileToUI();
+            updateYearLabels();
+            loadData();
+            document.getElementById('inputTanggal').value = new Date().toISOString().split('T')[0];
+            refreshAll();
+        };
+    </script>
+</body>
+</html>
